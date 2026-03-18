@@ -15,10 +15,10 @@ function PinterestCard({ _id: id, image, title, description }) {
           </button>
         </div>
         <div className="p-3">
-          <h3 className="text-sm font-semibold text-gray-900 line-clamp-2">
+          <h3 className="text-sm font-bold capitalize text-gray-900 line-clamp-2">
             {title}
           </h3>
-          <p className="text-xs text-gray-500 mt-1 line-clamp-2">
+          <p className="text-xs text-gray-500 mt-1 lowercase line-clamp-2">
             {description}
           </p>
         </div>

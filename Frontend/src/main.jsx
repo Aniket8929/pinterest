@@ -8,7 +8,6 @@ import PinDetails from "./pages/PinDetails.jsx";
 import AuthForm from "./Auth/AuthForm.jsx";
 import CreatePin from "./pages/CreatePin.jsx";
 import Applayout from "./layout/Applayout.jsx";
-import Settings from "./pages/settings.jsx";
 const router = createBrowserRouter([
   {
     path: "/",
@@ -32,10 +31,6 @@ const router = createBrowserRouter([
         element: <CreatePin />,
       },
 
-      {
-        path: "settings",
-        element: <Settings/>
-      }
     ],
   },
   {

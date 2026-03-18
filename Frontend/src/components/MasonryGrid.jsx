@@ -15,7 +15,6 @@ import PinterestCard from "./PinterestCard.jsx";
 
     return () => window.removeEventListener("resize", updateColumns);
   }, []);
-
   const columnArray = Array.from({ length: columns }, () => []);  
   pins.forEach((pin, index) => {
     columnArray[index % columns].push(pin);

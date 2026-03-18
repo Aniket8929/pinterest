@@ -9,7 +9,8 @@ import {
   SettingIcon,
 } from "./icons.jsx";
 import { Link } from "react-router-dom";
-import { useAuth } from "../hooks/UseAuth.jsx";
+import useAuth from "../hooks/useAuth.jsx";
+import { checkAuth } from "../services/api.service.js";
 
 function Navbar() {
   const [activeNav, setActiveNav] = useState("home");
@@ -17,8 +18,7 @@ function Navbar() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const menuRef = useRef();
-  const { isAuth } = useAuth();
-
+  const { isAuth, setIsAuth } = useAuth();
   useEffect(() => {
     const handler = (e) => {
       if (!menuRef.current?.contains(e.target)) {
@@ -31,6 +31,18 @@ function Navbar() {
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
+  useEffect(() => {
+    if (!isAuth) return
+    const handlefetch = async () => {
+      const res = await checkAuth();
+      setIsAuth(res);
+    };
+    handlefetch();
+  }, [isAuth, setIsAuth]);
+
+  const handlerlogout = () => {
+    setIsAuth(false);
+  };
   return (
     <>
       <nav
@@ -65,52 +77,51 @@ function Navbar() {
             ))}
           </div>
         </div>
-     <div
-  className={`flex-1 ${
-    isAuth ? "max-w-3xl" : "max-w-xl"
-  } mx-2 relative w-full`}
->
-  {/* Search Input */}
-  <div
-    className="flex items-center gap-2 px-4 py-2 rounded-full transition"
-    style={{
-      background: searchFocused ? "white" : "#f0e8e5",
-      boxShadow: searchFocused ? "0 0 0 2px #e60023" : "none",
-    }}
-  >
-    <SearchIcon />
+        <div
+          className={`flex-1 ${
+            isAuth ? "max-w-3xl" : "max-w-xl"
+          } mx-2 relative w-full`}
+        >
+          {/* Search Input */}
+          <div
+            className="flex items-center gap-2 px-4 py-2 rounded-full transition"
+            style={{
+              background: searchFocused ? "white" : "#f0e8e5",
+              boxShadow: searchFocused ? "0 0 0 2px #e60023" : "none",
+            }}
+          >
+            <SearchIcon />
 
-    <input
-      type="text"
-      placeholder="Search ideas..."
-      value={searchQuery}
-      onChange={(e) => setSearchQuery(e.target.value)}
-      onFocus={() => setSearchFocused(true)}
-      onBlur={() => setSearchFocused(false)}
-      className="flex-1 bg-transparent outline-none text-sm"
-    />
-  </div>
+            <input
+              type="text"
+              placeholder="Search ideas..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
+              className="flex-1 bg-transparent outline-none text-sm"
+            />
+          </div>
 
-  {/* Search Dropdown */}
-  {searchQuery && (
-    <div className="absolute top-14 left-0 w-full bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden z-50">
-
-      {/* Search action */}
-      <div className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 cursor-pointer">
-        <SearchIcon />
-        <span className="text-sm font-medium">
-          Search for "{searchQuery}"
-        </span>
-      </div>
-      <div className="border-t" />
-      <ul className="max-h-72 overflow-y-auto">
-        <li className="px-4 py-3 hover:bg-gray-50 cursor-pointer text-sm">
-          {searchQuery}
-        </li>
-      </ul>
-    </div>
-  )}
-</div>
+          {/* Search Dropdown */}
+          {searchQuery && (
+            <div className="absolute top-14 left-0 w-full bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden z-50">
+              {/* Search action */}
+              <div className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 cursor-pointer">
+                <SearchIcon />
+                <span className="text-sm font-medium">
+                  Search for "{searchQuery}"
+                </span>
+              </div>
+              <div className="border-t" />
+              <ul className="max-h-72 overflow-y-auto">
+                <li className="px-4 py-3 hover:bg-gray-50 cursor-pointer text-sm">
+                  {searchQuery}
+                </li>
+              </ul>
+            </div>
+          )}
+        </div>
 
         {isAuth ? (
           <div className="flex items-center gap-2 relative" ref={menuRef}>
@@ -132,16 +143,18 @@ function Navbar() {
                   <UserIcon />
                   Profile
                 </Link>
-
                 <Link
-                  to="/settings"
+                  to="/"
                   className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-gray-100"
                 >
                   <SettingIcon />
                   Settings
                 </Link>
                 <div className="border-t my-2"></div>
-                <button className="w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-gray-100">
+                <button
+                  onAbort={handlerlogout}
+                  className="w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-gray-100"
+                >
                   Logout
                 </button>
               </div>
@@ -156,6 +169,10 @@ function Navbar() {
           </div>
         ) : (
           <Link to="/auth">
+            <button className="sm:hidden px-3 py-2 rounded-full text-white bg-red-600 text-sm">
+              Login
+            </button>
+
             <button className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold text-white bg-red-600">
               Login
             </button>
@@ -182,7 +199,7 @@ function Navbar() {
               special: true,
             },
             { id: "profile", icon: <UserIcon />, path: "/profile" },
-            { id: "setting", icon: <SettingIcon />, path: "/settings" },
+            { id: "setting", icon: <SettingIcon />, path: "/" },
           ].map((item) => (
             <Link to={item.path} key={item.id}>
               <button

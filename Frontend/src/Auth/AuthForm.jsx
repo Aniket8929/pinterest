@@ -1,30 +1,70 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { PinterestLogo } from "../components/icons.jsx";
+import useAuth from "../hooks/useAuth.jsx";
+import { login, register } from "../services/api.service.js";
 
 export default function AuthForm() {
   const [isLogin, setIsLogin] = useState(true);
+  const [loader, setLoader] = useState(false);
+  const [error, setError] = useState("");
+  const { setIsAuth } = useAuth();
+  const usernameRef = useRef();
+  const emailRef = useRef();
+  const passwordRef = useRef();
+  const confirmPasswordRef = useRef();
 
-  const handleform = (e) => {
+  const navigate = useNavigate();
+
+  const handleform = async (e) => {
     e.preventDefault();
-    const formdata = new FormData(e.target);    
-    const data = Object.fromEntries(formdata.entries());
-console.log(data);
+    setLoader(true);
+    setError("");
+    try {
+      const data = {
+        username: usernameRef.current?.value,
+        email: emailRef.current.value,
+        password: passwordRef.current.value,
+        confirmPassword: confirmPasswordRef.current?.value,
+      };
+      // Validation
+      if (!isLogin) {
+        if (data.password !== data.confirmPassword) {
+          throw new Error("Passwords do not match");
+        }
+      }
+      const res = isLogin
+        ? await login({ email: data.email, password: data.password })
+        : await register({
+            username: data.username,
+            email: data.email,
+            password: data.password,
+          });
+      if (!res || res.error) {
+        throw new Error(res?.message || "Something went wrong");
+      }
+      setIsAuth(true);
+      navigate("/");
+    } catch (err) {
+      setError(err.message || "Authentication failed");
+    } finally {
+      setLoader(false);
+    }
   };
-
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#fafafa]">
-      {/* Logo */}
       <Link to="/">
         <div className="w-8 h-8 absolute top-5 left-5">
           <PinterestLogo />
         </div>
       </Link>
-      <div className="bg-white w-95 p-8 rounded-3xl shadow-xl">
+
+      <div className="bg-white w-96 p-8 rounded-3xl shadow-xl">
         <h1 className="text-3xl font-bold text-center text-red-600 mb-6">
           Pinterest
         </h1>
-        <div className="flex mb-6 bg-gray-100 rounded-full p-1">          
+
+        <div className="flex mb-6 bg-gray-100 rounded-full p-1">
           <button
             type="button"
             onClick={() => setIsLogin(true)}
@@ -34,6 +74,7 @@ console.log(data);
           >
             Login
           </button>
+
           <button
             type="button"
             onClick={() => setIsLogin(false)}
@@ -43,58 +84,69 @@ console.log(data);
           >
             Sign Up
           </button>
-
         </div>
 
+        {/* Form */}
         <form onSubmit={handleform} className="flex flex-col gap-4">
           {!isLogin && (
             <input
+              ref={usernameRef}
               required
               type="text"
-              name="name"
               placeholder="Full Name"
               className="border p-3 rounded-lg outline-none focus:border-red-500"
             />
           )}
+
           <input
+            ref={emailRef}
             required
             type="email"
-            name="email"
             placeholder="Email"
             className="border p-3 rounded-lg outline-none focus:border-red-500"
           />
+
           <input
+            ref={passwordRef}
             required
             type="password"
-            name="password"
             placeholder="Password"
             className="border p-3 rounded-lg outline-none focus:border-red-500"
           />
+
           {!isLogin && (
             <input
+              ref={confirmPasswordRef}
               required
               type="password"
-              name="confirmPassword"
               placeholder="Confirm Password"
               className="border p-3 rounded-lg outline-none focus:border-red-500"
             />
           )}
+
+          {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+
           <button
             type="submit"
-            className="bg-red-600 text-white py-3 rounded-full font-semibold hover:bg-red-700 transition"
+            disabled={loader}
+            className="bg-red-600 text-white py-3 rounded-full font-semibold hover:bg-red-700 transition disabled:opacity-50"
           >
-            {isLogin ? "Log in" : "Sign up"}
+            {loader ? "Please wait..." : isLogin ? "Log in" : "Sign up"}
           </button>
         </form>
+
         <p className="text-center text-sm text-gray-500 mt-6">
           {isLogin ? "Don't have an account?" : "Already have an account?"}
+
           <span
-            onClick={() => setIsLogin(!isLogin)}
+            onClick={() => {
+              setIsLogin(!isLogin);
+              setError("");
+            }}
             className="text-red-600 ml-1 cursor-pointer font-medium"
           >
             {isLogin ? "Sign up" : "Login"}
           </span>
-
         </p>
       </div>
     </div>

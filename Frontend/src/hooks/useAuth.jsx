@@ -1,7 +1,6 @@
 import { useContext } from "react";
 import { AuthContext } from "../context/Authcontext.jsx";
-
-export const useAuth = () => {
+ const useAuth = () => {
   const context = useContext(AuthContext);
 
   if (!context) {
@@ -10,3 +9,5 @@ export const useAuth = () => {
 
   return context; 
 };
+
+export default useAuth;

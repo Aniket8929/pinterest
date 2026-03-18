@@ -6,6 +6,7 @@ import {
 } from "../services/pins.service.js";
 
 import { uploadImage } from "../services/cloudinary.service.js";
+import Pin from "../models/pin.model.js";
 
 // GET ALL PINS
 export const getPins = async (req, res) => {
@@ -36,13 +37,11 @@ export const getPins = async (req, res) => {
 // GET SINGLE PIN
 export const getPin = async (req, res) => {
   const { id } = req.params;
-
   if (!id) {
     return res.status(400).json({
       message: "Pin id is required",
     });
   }
-
   try {
     const pin = await getsinglePin(id);
     if (!pin) {
@@ -51,16 +50,48 @@ export const getPin = async (req, res) => {
         data: null,
       });
     }
-
     return res.status(200).json({
       message: "Pin fetched successfully",
       data: pin,
     });
   } catch (error) {
     console.error("Fetch error:", error);
-
     return res.status(500).json({
       message: "Internal server error",
+      data: null,
+    });
+  }
+};
+
+// get SimilarPins
+export const getSimilarPins = async (req, res) => {
+  const { id } = req.params;
+  if (!id) {
+    return res.status(400).json({
+      message: "Pin id is required",
+    });
+  }
+  try {
+    const currentPin = await Pin.findById(id);
+
+    if (!currentPin) {
+      return res.status(404).json({ message: "Pin not found" });
+    }
+    const pins = await Pin.find({
+      _id: { $ne: id },
+      title: { $regex: currentPin.title, $options: "i" },
+    })
+      .limit(10)
+      .lean();
+    return res.status(200).json({
+      message: "Pins fetched successfully",
+      data: pins,
+    });
+
+  } catch (error) {
+    console.error("Fetch error:", error);
+    return res.status(500).json({
+      message: "Server error",
       data: null,
     });
   }

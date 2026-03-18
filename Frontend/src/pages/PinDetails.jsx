@@ -1,86 +1,134 @@
+import { useParams } from "react-router-dom";
 import MasonryGrid from "../components/MasonryGrid.jsx";
+import { useEffect, useState } from "react";
+import { getPin, getsimilarPins } from "../services/api.service.js";
 
 function PinDetails() {
-  const pin = {
-    image: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=900",
-    title: "Mountain Nature",
-    description: "Beautiful landscape inspiration.",
-    user: "John Doe",
-    avatar: "https://i.pravatar.cc/40",
-  };
+  const { id } = useParams();
 
-  const similarPins = [
-    {
-      _id: "1",
-      image: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=400",
-    },
-    {
-      _id: "2",
-      image: "https://images.unsplash.com/photo-1472214103451-9374bd1c798e?w=400",
-    },
-    {
-      _id: "3",
-      image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400",
-    },
-    {
-      _id: "4",
-      image: "https://images.unsplash.com/photo-1492724441997-5dc865305da7?w=400",
-    },
-  ];
+  const [pin, setPin] = useState(null);
+  const [similarPins, setSimilarPins] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    const fetchAll = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const [pinRes, similarRes] = await Promise.all([
+          getPin(id),
+          getsimilarPins(id),
+        ]);
+        if (!cancelled) {
+          setPin(pinRes.data);
+          setSimilarPins(similarRes.data);
+        }
+      } catch (err) {
+        if (!cancelled) setError("Failed to load. Please try again.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    fetchAll();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto p-6 animate-pulse">
+        <div className="bg-white rounded-3xl shadow-lg grid grid-cols-1 md:grid-cols-2 overflow-hidden">
+          <div className="bg-gray-200 h-96 w-full" />
+          <div className="p-6 flex flex-col gap-4">
+            <div className="h-8 bg-gray-200 rounded w-3/4" />
+            <div className="h-4 bg-gray-200 rounded w-full" />
+            <div className="h-4 bg-gray-200 rounded w-2/3" />
+            <div className="flex items-center gap-3 mt-2">
+              <div className="w-10 h-10 rounded-full bg-gray-200" />
+              <div className="h-4 bg-gray-200 rounded w-24" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="max-w-7xl mx-auto p-6 flex flex-col items-center justify-center min-h-[50vh] gap-4">
+        <p className="text-red-500 text-lg font-medium">{error}</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="bg-red-600 hover:bg-red-700 text-white rounded-full px-6 py-2 transition"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (!pin) {
+    return (
+      <div className="max-w-7xl mx-auto p-6 text-center text-gray-500 mt-20">
+        No pin data available.
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto p-6">
-
       <div className="bg-white rounded-3xl shadow-lg grid grid-cols-1 md:grid-cols-2 overflow-hidden">
-
-        <div>
-          <img
-            src={pin.image}
-            alt={pin.title}
-            className="w-full h-full object-cover"
-          />
-        </div>
-
-        <div className="p-6 flex flex-col gap-4">
-
-          <h1 className="text-2xl font-bold">{pin.title}</h1>
-
-          <p className="text-gray-600 text-sm">
-            {pin.description}
-          </p>
-
-          {/* USER */}
-          <div className="flex items-center gap-3 mt-2">
+        <div className="bg-gray-100 min-h-64">
+          {imgError ? (
+            <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm">
+              Image unavailable
+            </div>
+          ) : (
             <img
-              src={pin.avatar}
-              className="w-10 h-10 rounded-full"
+              src={pin.image}
+              alt={pin.title || "Pin image"}
+              className="w-full h-full object-cover"
+              onError={() => setImgError(true)}
             />
-            <span className="font-semibold">{pin.user}</span>
-          </div>
-
-          {/* BUTTON */}
-          <button className="mt-4 bg-red-600 hover:bg-red-700 text-white rounded-full px-6 py-2 w-fit">
+          )}
+        </div>
+        <div className="p-6 flex flex-col gap-4">
+          <h1 className="text-2xl font-bold capitalize">
+            {pin.title || "Untitled"}
+          </h1>
+          {pin.description && (
+            <p className="text-gray-600 text-sm">{pin.description}</p>
+          )}
+          {/* User */}
+          {pin.user && (
+            <div className="flex items-center gap-3 mt-2">
+              <img
+                src={pin.profileImage}
+                alt={pin.user}
+                className="w-10 h-10 rounded-full object-cover bg-gray-200"
+                onError={(e) => {
+                  e.target.src = `https://ui-avatars.com/api/?name=${pin.user}`;
+                }}
+              />
+              <span className="font-semibold">{pin.user}</span>
+            </div>
+          )}
+          <button className="mt-4 bg-red-600 hover:bg-red-700 active:scale-95 text-white rounded-full px-6 py-2 w-fit transition-all">
             Save
           </button>
-
         </div>
       </div>
-
-      <div className="mt-10">
-        <h2 className="text-xl font-bold mb-4">More like this</h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {similarPins.map((item) => (
-            <img
-              key={item._id}
-              src={item.image}
-              className="rounded-xl object-cover w-full cursor-pointer hover:opacity-90 transition"
-            />
-          ))}
+      {similarPins.length > 0 && (
+        <div className="mt-10">
+          <h2 className="text-xl font-bold mb-4">More like this</h2>
+          <MasonryGrid pins={similarPins} />
         </div>
-      </div>
-
+      )}
     </div>
   );
 }
-
 export default PinDetails;

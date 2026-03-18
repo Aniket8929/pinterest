@@ -4,7 +4,7 @@ export const Login = async (req, res) => {
   const { email, password } = req.body;
   try {
     const user = await loginUser({ email, password });
-    req.session.userId = user._id;  
+    req.session.userId = user._id;
     return res.status(200).json({
       message: "Login successful",
       data: user,
